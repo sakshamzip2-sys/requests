@@ -762,6 +762,22 @@ class TestRequests:
             r = s.get(url)
             assert r.status_code == 200
 
+    def test_digestauth_decodes_utf8_byte_credentials(self):
+        auth = HTTPDigestAuth("Ondřej".encode(), "heslíčko".encode())
+        auth.init_per_thread_state()
+        auth._thread_local.chal = {
+            "realm": "example",
+            "nonce": "nonce",
+            "qop": "auth",
+        }
+
+        header = auth.build_digest_header("GET", "http://example.test/")
+
+        assert header is not None
+        assert 'username="Ondřej"' in header
+        assert "b'Ond" not in header
+        assert "b'hes" not in header
+
     def test_DIGEST_AUTH_RETURNS_COOKIE(self, httpbin):
         for authtype in self.digest_auth_algo:
             url = httpbin("digest-auth", "auth", "user", "pass", authtype)
